@@ -1,33 +1,22 @@
 include "root" { path = find_in_parent_folders() }
 terraform { source = "tfr:///terraform-aws-modules/vpc/aws?version=5.8.1" }
 
-inputs = {
-  name                    = "__DEV_CLUSTER_NAME__"
-  cidr                    = "10.0.0.0/16"
-  azs                     = ["us-east-1a", "us-east-1b"]
-  public_subnets          = ["10.0.10.0/24", "10.0.20.0/24"]
-  enable_nat_gateway      = false
-  single_nat_gateway      = false
-  enable_dns_hostnames    = true
-  enable_dns_support      = true
-  public_subnet_tags      = { "kubernetes.io/role/elb" = "1" }
-  tags                    = { Env = "dev" }
-  map_public_ip_on_launch = true
-  public_subnet_map_public_ip_on_launch = true
+locals {
+  env_config = read_terragrunt_config(find_in_parent_folders("env.hcl"))
+  env        = local.env_config.locals
 }
 
-generate "provider_override" {
-  path      = "zz_provider_override.tf"
-  if_exists = "overwrite" # safe: we control this file name
-  contents  = <<EOF
-terraform {
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.69"
-    }
-  }
-}
-provider "aws" { region = "us-east-1" }
-EOF
+inputs = {
+  name                                  = local.env.cluster_name
+  cidr                                  = local.env.vpc_cidr
+  azs                                   = local.env.azs
+  public_subnets                        = local.env.public_subnets
+  enable_nat_gateway                    = false
+  single_nat_gateway                    = false
+  enable_dns_hostnames                  = true
+  enable_dns_support                    = true
+  public_subnet_tags                    = { "kubernetes.io/role/elb" = "1" }
+  tags                                  = local.env.tags
+  map_public_ip_on_launch               = true
+  public_subnet_map_public_ip_on_launch = true
 }

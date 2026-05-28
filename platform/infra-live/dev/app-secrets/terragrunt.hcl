@@ -5,6 +5,11 @@ terraform {
   source = "../../../infra-modules/irsa-role"
 }
 
+locals {
+  env_config = read_terragrunt_config(find_in_parent_folders("env.hcl"))
+  env        = local.env_config.locals
+}
+
 dependency "eks" {
   config_path = "../eks"
 
@@ -16,13 +21,13 @@ dependency "eks" {
   }
 
   # IMPORTANT: include "destroy" so Terragrunt will use the mocks while destroying
-  mock_outputs_allowed_terraform_commands = ["init","plan","apply","destroy"]
+  mock_outputs_allowed_terraform_commands = ["init", "plan", "apply", "destroy", "terragrunt-info"]
 
   # (optional alternative) you can also skip reading real outputs entirely:
   # skip_outputs = true
 }
 inputs = {
-  role_name                 = "__DEV_EXTERNAL_SECRETS_ROLE_NAME__"
+  role_name                 = local.env.external_secrets_role_name
   namespace                 = "external-secrets"
   service_account_name      = "external-secrets"
   service_account_namespace = "external-secrets"
@@ -33,40 +38,26 @@ inputs = {
 
   # IMPORTANT: Secrets Manager ARNs have a random suffix -> use a wildcard "*"
   inline_policy_json = jsonencode({
-  Version = "2012-10-17",
-  Statement = [
-    {
-      Sid    = "SMReadDemoAppConfig",
-      Effect = "Allow",
-      Action = [
-        "secretsmanager:GetSecretValue",
-        "secretsmanager:DescribeSecret"
-      ],
-      Resource = "arn:aws:secretsmanager:us-east-1:__AWS_ACCOUNT_ID__:secret:__DEV_APP_SECRET_PATH__*"
-    },
-    {
-      Sid    = "SMList",
-      Effect = "Allow",
-      Action = "secretsmanager:ListSecrets",
-      Resource = "*"
-    }
-  ]
-})
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Sid    = "SMReadDemoAppConfig",
+        Effect = "Allow",
+        Action = [
+          "secretsmanager:GetSecretValue",
+          "secretsmanager:DescribeSecret"
+        ],
+        Resource = "arn:aws:secretsmanager:us-east-1:__AWS_ACCOUNT_ID__:secret:${local.env.app_secret_path}*"
+      },
+      {
+        Sid      = "SMList",
+        Effect   = "Allow",
+        Action   = "secretsmanager:ListSecrets",
+        Resource = "*"
+      }
+    ]
+  })
 
   managed_policy_arns = []
-  tags = { Env = "dev" }
-}
-
-# provider pin (optional if you already pin at root)
-generate "provider_override" {
-  path      = "zz_provider_override.tf"
-  if_exists = "overwrite"
-  contents  = <<EOF
-terraform {
-  required_providers {
-    aws = { source = "hashicorp/aws", version = "~> 5.69" }
-  }
-}
-provider "aws" { region = "us-east-1" }
-EOF
+  tags                = local.env.tags
 }

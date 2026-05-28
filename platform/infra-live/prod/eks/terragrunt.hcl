@@ -5,13 +5,25 @@ terraform {
   source = "tfr:///terraform-aws-modules/eks/aws?version=20.0.0"
 }
 
+locals {
+  env_config = read_terragrunt_config(find_in_parent_folders("env.hcl"))
+  env        = local.env_config.locals
+}
+
 dependency "vpc" {
   config_path = "../vpc"
+
+  mock_outputs = {
+    vpc_id         = "vpc-000000"
+    public_subnets = []
+  }
+
+  mock_outputs_allowed_terraform_commands = ["destroy", "state", "plan", "terragrunt-info"]
 }
 
 inputs = {
-  cluster_name    = "__PROD_CLUSTER_NAME__"
-  cluster_version = "1.29"
+  cluster_name    = local.env.cluster_name
+  cluster_version = local.env.cluster_version
 
   enable_irsa = true
 
@@ -41,14 +53,14 @@ inputs = {
   enable_cluster_creator_admin_permissions = true
 
   eks_managed_node_groups = {
-    on_demand_ng = {
-      ami_type       = "AL2_x86_64"
-      capacity_type  = "ON_DEMAND"
-      instance_types = ["t3.medium"]         # was t3.small; bumping gives more pod IPs
-      desired_size   = 2                      # <- fix: add capacity
-      min_size       = 1
-      max_size       = 4
-      subnet_ids     = dependency.vpc.outputs.public_subnets
+    (local.env.node_group_name) = {
+      ami_type               = "AL2_x86_64"
+      capacity_type          = local.env.capacity_type
+      instance_types         = local.env.instance_types
+      desired_size           = local.env.desired_size
+      min_size               = local.env.min_size
+      max_size               = local.env.max_size
+      subnet_ids             = dependency.vpc.outputs.public_subnets
       create_launch_template = true
       launch_template_network_interfaces = [
         { associate_public_ip_address = true }
@@ -60,21 +72,5 @@ inputs = {
     }
   }
 
-  tags = { Env = "prod" }
-}
-
-generate "provider_override" {
-  path      = "zz_provider_override.tf"
-  if_exists = "overwrite"
-  contents  = <<EOF
-terraform {
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.69"
-    }
-  }
-}
-provider "aws" { region = "us-east-1" }
-EOF
+  tags = local.env.tags
 }

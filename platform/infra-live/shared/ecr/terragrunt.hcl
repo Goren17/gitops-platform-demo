@@ -4,8 +4,13 @@ terraform {
   source = "tfr:///terraform-aws-modules/ecr/aws?version=2.2.0"
 }
 
+locals {
+  env_config = read_terragrunt_config(find_in_parent_folders("env.hcl"))
+  env        = local.env_config.locals
+}
+
 inputs = {
-  repository_name                         = "__APP_ECR_REPOSITORY__"
+  repository_name                         = local.env.ecr_repository_name
   repository_image_tag_mutability         = "MUTABLE"
   repository_image_scanning_configuration = { scan_on_push = true }
   repository_encryption_type              = "AES256"
@@ -14,7 +19,7 @@ inputs = {
     rules = [{
       rulePriority = 1
       description  = "Expire untagged after 30d"
-      selection    = {
+      selection = {
         tagStatus   = "untagged"
         countType   = "sinceImagePushed"
         countUnit   = "days"
@@ -23,15 +28,5 @@ inputs = {
       action = { type = "expire" }
     }]
   })
-}
-
-# overwrite whatever the root generates here
-generate "provider_slim" {
-  path      = "provider.tf"
-  if_exists = "overwrite"
-  contents  = <<EOF
-provider "aws" {
-  region = "us-east-1"
-}
-EOF
+  tags = local.env.tags
 }

@@ -16,9 +16,13 @@ This repo provisions and operates a GitOps-enabled Kubernetes platform for dev, 
 ## Repos & Layout
 
 infra-live/                 # terragrunt “live” stack
+  terragrunt.hcl            # remote state, provider, shared defaults
   dev/                      # per-env infra (EKS, IRSA, etc.)
+    env.hcl                 # dev names, CIDRs, node sizing, secret paths
   prod/
+    env.hcl                 # prod names, CIDRs, node sizing, secret paths
   shared/                   # shared bits (ECR, GitHub OIDC, roles)
+    env.hcl                 # account-wide/shared names and tags
 infra-modules/              # thin TF modules we reuse
 k8s/
   charts/app/               # reusable Helm chart (svc/deploy/ingress, probes)
@@ -150,6 +154,12 @@ external-secrets
 Any other child apps you list under the root.
 
 ## Configuration Model
+
+* Environment metadata: `infra-live/<env>/env.hcl`
+Put names, CIDRs, subnet ranges, node group sizing, role names, tags, and secret paths here. Component configs under that environment read this file with `read_terragrunt_config`.
+
+* Shared Terragrunt defaults: `infra-live/terragrunt.hcl`
+Defines remote state, AWS provider generation, provider pinning, and common defaults used by every component.
 
 * Shared defaults: k8s/charts/app/values.yaml
 Put reusable defaults here (ports, resources, probes, standard env structure). You do not need to reference this file in every Argo Application — Helm uses it automatically.
