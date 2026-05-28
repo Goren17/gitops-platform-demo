@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: prod-raw-manifests
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prod
+  source:
+    repoURL: ssh://git@github.com/__GITHUB_ORG__/__PLATFORM_REPO_NAME__.git
+    targetRevision: main
+    path: k8s/envs/prod/apps/raw
+    directory:
+      recurse: true
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [ CreateNamespace=true ]

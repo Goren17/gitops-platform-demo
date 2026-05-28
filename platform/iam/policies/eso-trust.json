@@ -1,0 +1,14 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": { "Federated": "arn:aws:iam::__AWS_ACCOUNT_ID__:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/__DEV_EKS_OIDC_ID__" },
+    "Action": "sts:AssumeRoleWithWebIdentity",
+    "Condition": {
+      "StringEquals": {
+        "oidc.eks.us-east-1.amazonaws.com/id/__DEV_EKS_OIDC_ID__:sub": "system:serviceaccount:external-secrets:external-secrets",
+        "oidc.eks.us-east-1.amazonaws.com/id/__DEV_EKS_OIDC_ID__:aud": "sts.amazonaws.com"
+      }
+    }
+  }]
+}

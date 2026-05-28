@@ -1,0 +1,52 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.code-workspace
+
+# Local env and credentials
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.crt
+*.csr
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+
+# Python
+__pycache__/
+*.pyc
+
+# Terraform / Terragrunt
+**/.terraform/*
+terraform.tfstate
+terraform.tfstate.*
+*.tfstate.backup
+crash.log
+crash.*.log
+*.tfplan
+*.tfvars
+*.tfvars.json
+**/.terragrunt-cache/**
+**/terragrunt-debug.tfvars.json
+!.terraform.lock.hcl
+
+# Helm/build artifacts
+*.tgz
+values.local*.yaml
+values.override*.yaml
+values.secret*.yaml
+dist/
+build/
+tmp/
+*.log
+secrets/*.yaml

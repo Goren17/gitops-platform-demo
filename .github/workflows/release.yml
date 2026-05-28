@@ -1,0 +1,99 @@
+name: build-and-bump-dev
+on: [push, workflow_dispatch]
+
+permissions:
+  id-token: write
+  contents: write
+  pull-requests: write
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+  ECR_REPO: ${{ vars.APP_ECR_REPOSITORY }}
+  VALUES_FILE: ${{ vars.PLATFORM_VALUES_FILE || 'platform/k8s/envs/dev/values/demo.yaml' }}
+  AWS_ROLE_TO_ASSUME: ${{ vars.AWS_ROLE_TO_ASSUME }}
+
+jobs:
+  build_and_bump:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          audience: sts.amazonaws.com
+          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Compute image tag
+        id: tag
+        run: echo "TAG=bootstrap-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Build & push image
+        run: |
+          set -euo pipefail
+          IMAGE="${{ steps.ecr-login.outputs.registry }}/${{ env.ECR_REPO }}:${TAG}"
+          echo "Building $IMAGE"
+          docker build -t "$IMAGE" ./app
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Bump dev values file
+        shell: bash
+        env:
+          FILE: ${{ env.VALUES_FILE }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ ! -f "$FILE" ]]; then
+            echo "Values file not found: $FILE"
+            exit 1
+          fi
+
+          python3 -m pip install --quiet --upgrade pip PyYAML
+
+          python3 - <<'PY'
+          import os
+          import yaml
+
+          f = os.environ["FILE"]
+          image = os.environ["IMAGE"]
+          repo, tag = image.rsplit(":", 1)
+
+          with open(f) as fh:
+              data = yaml.safe_load(fh) or {}
+
+          data.setdefault("image", {})
+          data["image"]["repository"] = repo
+          data["image"]["tag"] = tag
+
+          with open(f, "w") as fh:
+              yaml.dump(data, fh, sort_keys=False)
+
+          print(f"Updated {f} -> {repo}:{tag}")
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B bump/dev-image
+          git add "$FILE"
+          git commit -m "chore(dev): bump image to ${IMAGE}" || { echo "No changes to commit"; exit 0; }
+
+          set +e
+          git push -u origin bump/dev-image
+          rc=$?
+          set -e
+          if [[ $rc -ne 0 ]]; then
+            echo "Direct push failed, creating PR..."
+            gh pr create \
+              --title "Bump dev image to ${IMAGE}" \
+              --body "Automated bump from app" \
+              --base main \
+              --head bump/dev-image
+          fi

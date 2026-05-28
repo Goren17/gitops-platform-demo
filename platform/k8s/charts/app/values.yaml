@@ -1,0 +1,42 @@
+image:
+  repository: __AWS_ACCOUNT_ID__.dkr.ecr.us-east-1.amazonaws.com/__APP_ECR_REPOSITORY__
+  pullPolicy: IfNotPresent 
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+containerPort: 8080 
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: ""
+      paths:
+        - path: /demo
+          pathType: Prefix
+
+env:
+  - name: APP_MESSAGE
+    valueFrom:
+      secretKeyRef:
+        name: __APP_SECRET_NAME__
+        key: APP_MESSAGE
+  - name: PORT
+    value: "8080"
+
+readinessProbe:
+  httpGet:
+    path: /demo
+    port: 8080
+  initialDelaySeconds: 2
+  periodSeconds: 5
+
+livenessProbe:
+  httpGet:
+    path: /demo
+    port: 8080
+  initialDelaySeconds: 5
+  periodSeconds: 10

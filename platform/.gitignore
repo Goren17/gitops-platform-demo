@@ -1,0 +1,73 @@
+# -------------------------
+# OS / Editor cruft
+# -------------------------
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.code-workspace
+
+# -------------------------
+# Terraform / Terragrunt
+# -------------------------
+**/.terraform/*
+**/.terraform/*/*
+terraform.tfstate
+terraform.tfstate.*
+*.tfstate.backup
+crash.log
+crash.*.log
+*.tfplan
+# If you keep secrets in tfvars locally, ignore them:
+*.tfvars
+*.tfvars.json
+
+# Terragrunt cache & debug
+**/.terragrunt-cache/**
+**/terragrunt-debug.tfvars.json
+
+# DO commit: .terraform.lock.hcl (pin provider versions)
+!.terraform.lock.hcl
+
+# -------------------------
+# Kubernetes / Helm
+# -------------------------
+# kubeconfigs you might export into the repo (try not to)
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+
+# Helm packaged charts & local override files
+*.tgz
+values.local*.yaml
+values.override*.yaml
+values.secret*.yaml
+
+# Generated manifests/build artifacts (if you create them)
+dist/
+build/
+tmp/
+*.log
+
+# -------------------------
+# Secrets / Keys (be deliberate here)
+# -------------------------
+*.key
+*.pem
+*.p12
+*.crt
+*.csr
+
+# If you keep raw secrets as YAML here (prefer SOPS/SealedSecrets instead)
+secrets/*.yaml
+
+# -------------------------
+# Env files
+# -------------------------
+.env
+.env.*
+!.env.example

@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dev-demo
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: demo
+  source:
+    repoURL: ssh://git@github.com/__GITHUB_ORG__/__PLATFORM_REPO_NAME__.git
+    targetRevision: main
+    path: k8s/charts/app
+    helm:
+      valueFiles:
+        - ../../envs/dev/values/demo.yaml 
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
