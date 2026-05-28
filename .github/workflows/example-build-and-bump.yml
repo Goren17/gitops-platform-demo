@@ -1,5 +1,7 @@
-name: build-and-bump-dev
-on: [push, workflow_dispatch]
+name: example-build-and-bump-dev
+
+on:
+  workflow_dispatch:
 
 permissions:
   id-token: write
@@ -14,11 +16,27 @@ env:
 
 jobs:
   build_and_bump:
+    if: ${{ vars.ENABLE_REAL_DEPLOY == 'true' }}
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Validate required variables
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in AWS_ROLE_TO_ASSUME APP_ECR_REPOSITORY; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Missing required repository variable: $name"
+              missing=1
+            fi
+          done
+          if [[ "$missing" -ne 0 ]]; then
+            exit 1
+          fi
 
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4

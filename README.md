@@ -7,7 +7,7 @@ Portfolio-friendly monorepo showing a small application and the infrastructure/G
 ```text
 app/        # demo application and Dockerfile
 platform/   # Terragrunt/Terraform, IAM policy templates, Helm chart, Argo CD apps
-.github/    # CI workflow that builds the app image and bumps platform values
+.github/    # opt-in example workflow for image build and GitOps values bump
 ```
 
 ## What This Demonstrates
@@ -36,13 +36,15 @@ The repo is sanitized for public use. Replace placeholder values before deployin
 
 Use `platform/.env.example` and `app/.env.example` as checklists. Do not commit filled `.env` files, Terraform state, kubeconfigs, private keys, tokens, or raw Kubernetes `Secret` manifests.
 
-## GitHub Actions Variables
+## GitHub Actions Example
 
-Configure these repository variables before enabling the workflow:
+The workflow under `.github/workflows/example-build-and-bump.yml` is intentionally manual-only and disabled by default. This keeps the public template from failing on normal pushes while still showing the intended delivery path.
+
+To run it against real infrastructure, set repository variable `ENABLE_REAL_DEPLOY=true`, then configure:
 
 * `AWS_REGION`
 * `APP_ECR_REPOSITORY`
 * `AWS_ROLE_TO_ASSUME`
 * `PLATFORM_VALUES_FILE`, defaults to `platform/k8s/envs/dev/values/demo.yaml`
 
-The workflow builds `app/`, pushes the image, then opens or updates a branch with the new image tag in the platform values file.
+Run it manually from the GitHub Actions UI. The workflow builds `app/`, pushes the image, then opens or updates a branch with the new image tag in the platform values file.
